@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Достопримечательности как ачивки</title>
+<style>
+/* ===== Токены дизайн-системы (сетка 8px, радиусы, цвета редкости) ===== */
+:root{--bg:#f3f5fb;--sf:#fff;--s2:#eceff8;--tx:#151a2e;--mu:#525b75;--bd:#d9deec;--ac:#5b3df0;--on:#fff;--ok:#12703a;--bad:#b42318;
+--c:#586178;--r:#1b62c9;--e:#8a2fd0;--l:#a45a00;--g1:#e9eef7;--g2:#cfe3d4;--g3:#bcd6ee;--g4:#fff;--sh:0 4px 16px rgba(20,26,50,.14);--nav:64px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1120;--sf:#181c31;--s2:#222744;--tx:#eef0fb;--mu:#a6aecb;--bd:#2d3457;--ac:#a08cff;--on:#12082e;--ok:#5fd68c;--bad:#ff8a80;
+--c:#a9b2cb;--r:#5ea6ff;--e:#cc90ff;--l:#ffb84a;--g1:#1a2038;--g2:#1d3a33;--g3:#1b3350;--g4:#2a3150;--sh:0 4px 16px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+h2{margin:4px 0 12px;font-size:20px}h3{margin:16px 0 8px;font-size:15px}
+.mu{color:var(--mu);font-size:13px;margin:8px 0}.c{text-align:center}
+.r-c{--rc:var(--c)}.r-r{--rc:var(--r)}.r-e{--rc:var(--e)}.r-l{--rc:var(--l)}
+/* ===== Каркас: мобильный — карта на весь экран + bottom-sheet ===== */
+#app{position:relative;height:100%;overflow:hidden}
+#map{position:absolute;inset:0;background:var(--g1);touch-action:none}
+#svg{width:100%;height:100%;display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav button{flex:1;min-width:44px;min-height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mu);font-size:11px}
+nav button[aria-current=page]{color:var(--ac);font-weight:700}
+.brand{display:none}
+#panel{position:absolute;left:0;right:0;bottom:var(--nav);height:44%;display:flex;flex-direction:column;background:var(--sf);border-radius:20px 20px 0 0;box-shadow:var(--sh);transition:height .3s;z-index:10}
+#panel.open{height:82%}
+.grip{border:0;background:none;min-height:44px;width:100%;display:grid;place-items:center;flex:none}.grip i{width:44px;height:5px;border-radius:3px;background:var(--bd)}
+.pb{flex:1;overflow:auto;padding:0 16px 24px}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.hud>*{pointer-events:auto}
+.chip{background:var(--sf);border:1px solid var(--bd);border-radius:999px;padding:0 14px;min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;box-shadow:var(--sh)}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);animation:bl 1s infinite}
+.hc{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.fab{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--sf);display:grid;place-items:center;box-shadow:var(--sh)}
+.mk{cursor:pointer}.lb{font-size:11px;font-weight:600;fill:var(--tx);stroke:var(--g1);stroke-width:3px;paint-order:stroke}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pl 1.5s infinite}.me{cursor:grab}
+/* ===== Компоненты ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ac);color:var(--on);font-weight:700}
+.btn.sec{background:var(--s2);color:var(--tx)}.btn.go{background:var(--ok)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.acts{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.acts span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;text-align:left;border-radius:14px;border:1px solid var(--bd);border-left:5px solid var(--rc);background:var(--sf)}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--s2);color:var(--rc);flex:none}
+.rt{flex:1;min-width:0;display:flex;flex-direction:column}.rt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rt small{color:var(--mu)}
+.st{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--s2);flex:none}.st.near{background:var(--ac);color:var(--on)}.st.visited{color:var(--ok)}
+.cols{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.col{position:relative;flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);display:flex;align-items:center;gap:6px;overflow:hidden}.col[aria-pressed=true]{border:2px solid var(--ac)}.col i{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--ac)}
+.flt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.flt label{font-size:12px;color:var(--mu);display:grid;gap:2px}
+select{min-height:44px;width:100%;padding:0 6px;border-radius:10px;border:1px solid var(--bd);background:var(--sf)}
+.empty{display:grid;justify-items:center;gap:8px;padding:24px;text-align:center;color:var(--mu)}
+.sk{height:56px;margin-bottom:8px;border-radius:14px;background:linear-gradient(90deg,var(--s2),var(--bd),var(--s2));background-size:200% 100%;animation:sh 1.2s infinite}
+.ringw{position:relative;width:200px;margin:8px auto}.ringw svg{width:100%}.rc2{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.rc2 b{font-size:30px}.rc2 small{color:var(--mu)}#ring{transition:stroke-dashoffset .3s}
+.chart text{font-size:10px;fill:var(--mu)}
+.bar{height:10px;border-radius:5px;background:var(--s2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .5s}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px;border-radius:14px;background:var(--s2)}.stat b{display:block;font-size:20px}.stat small{color:var(--mu)}
+.bdgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.bdg{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;border:2px dashed var(--bd);color:var(--mu);text-align:center}.bdg.on{border:2px solid var(--rc);background:var(--rc);color:var(--on)}.bdg small{font-size:10px}
+.prof{display:flex;gap:14px;align-items:center;margin-bottom:12px}.av{width:72px;height:72px;flex:none}
+.item{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:56px;border:1px solid var(--bd);border-radius:14px}.item .rt{flex:1}
+.tx{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}.tx b{color:var(--ok)}.item.plus{border:2px solid var(--ac)}.packb{border:1px solid var(--bd);text-align:left;min-height:56px;background:var(--sf);color:var(--tx)}
+/* ===== Модальное окно (карточка места / награда) ===== */
+#md{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,10,24,.55)}#md[hidden]{display:none}
+.sheet{position:relative;width:100%;max-width:520px;max-height:90%;overflow:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));background:var(--sf);border-radius:24px 24px 0 0;outline:0;animation:up .3s ease-out}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--s2);display:grid;place-items:center}
+.photo{height:140px;margin:24px 0 12px;border-radius:16px;display:grid;place-items:center;color:var(--on);background:linear-gradient(135deg,var(--rc),var(--s2))}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--rc);color:var(--on)}
+.burst{position:relative;height:120px;display:grid;place-items:center;color:var(--rc)}.burst span{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--rc);animation:fly .9s ease-out both;transform:rotate(var(--a)) translateY(-60px)}
+.coin{animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}.gain{font-size:22px;font-weight:800;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:90%;padding:12px 16px;border-radius:12px;background:var(--tx);color:var(--bg);opacity:0;pointer-events:none;transition:.25s;z-index:60}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--bad);color:var(--on)}
+@keyframes pl{from{transform:scale(1);opacity:.6}to{transform:scale(1.9);opacity:0}}
+@keyframes sh{to{background-position:-200% 0}}@keyframes bl{50%{opacity:.3}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes pop{from{transform:scale(0)}}
+@keyframes fly{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== Планшет/десктоп: боковая навигация + карта + панель ===== */
+@media(min-width:820px){
+#app{display:grid;grid-template-columns:216px minmax(0,1fr) clamp(340px,30vw,420px)}
+nav{position:static;flex-direction:column;justify-content:flex-start;gap:4px;padding:16px 12px;border:0;border-right:1px solid var(--bd)}
+nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;min-height:48px;border-radius:12px;font-size:15px}
+nav button[aria-current=page]{background:var(--s2)}
+.brand{display:flex;align-items:center;gap:8px;padding:8px 14px 16px;color:var(--ac)}.brand b{color:var(--tx)}
+#map{position:relative}
+#panel{position:static;height:auto!important;border-radius:0;box-shadow:none;border-left:1px solid var(--bd)}
+.grip{display:none}#panel .pb{padding-top:16px}
+#md{align-items:center}.sheet{border-radius:24px}#toast{bottom:24px}}
+</style></head><body>
+<div id="app">
+<nav id="nav" aria-label="Основная навигация"></nav>
+<main id="map"><svg id="svg" tabindex="0" role="application" aria-label="Карта города. Стрелки двигают маркер, Enter открывает место"><g id="st"></g><g id="dyn"></g></svg>
+<div class="hud"><div class="chip"><span id="ico-c"></span><b>Ур. <span data-b="lvl"></span></b><span id="ico-m"></span><span data-b="coins"></span></div>
+<div class="hc"><div class="chip" id="recc" hidden><i class="dot"></i>REC</div>
+<button class="fab" data-a="zoom" data-v="1" aria-label="Приблизить" id="b-p"></button><button class="fab" data-a="zoom" data-v="-1" aria-label="Отдалить" id="b-m"></button><button class="fab" data-a="loc" aria-label="Центрировать на мне" id="b-l"></button><button class="fab" data-a="theme" aria-label="Сменить тему" id="b-t"></button></div></div></main>
+<aside id="panel" aria-label="Контент"><button class="grip" id="grip" aria-label="Развернуть или свернуть панель"><i></i></button><div class="pb" id="pb"></div></aside>
+</div>
+<div id="md" hidden></div><div id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('ru-RU'),km=m=>(m/1000).toFixed(2).replace('.',','),
+tm=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},
+now=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+
+/* ===== ДАННЫЕ ===== */
+const RAR={common:{n:'Обычная',m:1,k:'c'},rare:{n:'Редкая',m:1.5,k:'r'},epic:{n:'Эпическая',m:2.5,k:'e'},legendary:{n:'Легендарная',m:4,k:'l'}};
+const CAT={museum:'Музеи',park:'Парки',arch:'Архитектура',temple:'Храмы',view:'Смотровые'};
+const ST={closed:'Закрыто',near:'Рядом',visited:'Посещено'};
+const P=[
+['m1','Краеведческий музей','museum','common',300,200,20,'История города от основания до наших дней в одном здании.'],
+['m2','Галерея «Светоч»','museum','rare',180,430,35,'Современное искусство и световые инсталляции.'],
+['m3','Музей науки','museum','common',440,440,20,'Интерактивные экспонаты для взрослых и детей.'],
+['p1','Центральный парк','park','common',520,250,20,'Главный зелёный массив с вековыми липами.'],
+['p2','Ботанический сад','park','common',400,590,20,'Оранжереи и коллекция редких орхидей.'],
+['p3','Набережный сквер','park','common',700,620,20,'Тихий сквер у воды с видом на мосты.'],
+['a1','Старая ратуша','arch','rare',640,420,35,'Готический фасад XVII века и часовая башня.'],
+['a2','Дом с химерами','arch','epic',560,560,60,'Модерн с каменными чудовищами на карнизах.'],
+['a3','Древняя крепость','arch','legendary',330,90,100,'Стены, которым больше восьмисот лет.'],
+['t1','Собор Вознесения','temple','epic',770,250,60,'Золотые купола видны из любой точки города.'],
+['t2','Часовня на холме','temple','rare',130,190,35,'Небольшая часовня с лучшим тихим видом.'],
+['t3','Храм Света','temple','common',240,320,20,'Витражи, которые оживают на рассвете.'],
+['v1','Башня-обзорка','view','rare',870,500,40,'Стеклянная площадка на высоте 90 метров.'],
+['v2','Смотровая «Закат»','view','legendary',900,110,100,'Место, где закат виден от края до края.']
+].map(([id,name,cat,rar,x,y,base,desc])=>({id,name,cat,rar,x,y,base,desc}));
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const ITEMS=[{id:'f1',t:'frame',n:'Золотая рамка',p:120,v:'#d4a017'},{id:'f2',t:'frame',n:'Неоновая рамка',p:200,v:'#00c2a8'},{id:'f3',t:'frame',n:'Платиновая рамка',p:0,v:'#9aa7c7',plus:true},
+{id:'t1',t:'title',n:'Исследователь',p:80},{id:'t2',t:'title',n:'Покоритель вершин',p:150},
+{id:'h1',t:'theme',n:'Тема «Закат»',p:100,l:'#c2410c',d:'#ff9a5c'},{id:'h2',t:'theme',n:'Тема «Океан»',p:100,l:'#0b7285',d:'#4fd1e8'}];
+const TT={frame:'Рамки аватара',title:'Титулы',theme:'Темы оформления'};
+const R=60,M=4; // радиус «рядом» в единицах карты; 1 единица = 4 м
+
+/* ===== СОСТОЯНИЕ (в памяти) ===== */
+const S={tab:'map',sheet:false,loading:true,zoom:1,dark:matchMedia('(prefers-color-scheme: dark)').matches,
+user:{x:500,y:380},cam:{x:500,y:380},visited:{},coins:150,xp:40,lvl:1,steps:3200,tot:48600,dist:0,base:36500,streak:3,goal:6000,goalPaid:false,
+week:[5400,7200,4100,8800,6300,3900],tx:[{l:'Стартовый бонус',a:150,t:'09:00'}],routes:[],rec:null,plus:false,owned:{},eq:{},f:{cat:'',rar:'',st:''},target:null,walking:false};
+const U=S.user;
+
+/* ===== ЛОГИКА ===== */
+const du=p=>Math.hypot(p.x-U.x,p.y-U.y),dm=p=>du(p)*M;
+const stOf=p=>S.visited[p.id]?'visited':du(p)<=R?'near':'closed';
+const nxt=()=>100+(S.lvl-1)*60,mul=()=>Math.min(1.5,1+.1*S.streak)*(S.plus?1.25:1);
+const rew=p=>({c:Math.round(p.base*RAR[p.rar].m*mul()),x:Math.round(p.base*RAR[p.rar].m*1.5)});
+const el=()=>S.rec?S.rec.acc+(S.rec.paused?0:Date.now()-S.rec.t0):0;
+const fmtD=m=>m<1000?Math.round(m)+' м':(m/1000).toFixed(1).replace('.',',')+' км';
+function move(dx,dy){ // перемещение пользователя: дистанция → шаги → запись маршрута → бонус цели
+ const x=Math.max(10,Math.min(990,U.x+dx)),y=Math.max(10,Math.min(690,U.y+dy)),d=Math.hypot(x-U.x,y-U.y)*M,st=d/.75;
+ U.x=x;U.y=y;S.dist+=d;S.steps+=st;S.tot+=st;
+ if(S.rec&&!S.rec.paused){S.rec.pts.push({x,y});S.rec.dist+=d;S.rec.steps+=st}
+ if(S.steps>=S.goal&&!S.goalPaid){S.goalPaid=true;S.coins+=50;S.tx.unshift({l:'Бонус: дневная цель шагов',a:50,t:now()});toast('Цель дня выполнена! +50 монет');panelR()}}
+function checkIn(p){ // посещение → награда → опыт → уровень → профиль/ачивка
+ if(S.visited[p.id])return;
+ if(du(p)>R)return toast('Слишком далеко: подойдите к месту ближе '+R*M+' м','err');
+ const w=rew(p);S.visited[p.id]=new Date().toLocaleDateString('ru-RU');S.coins+=w.c;S.xp+=w.x;S.tx.unshift({l:'Посещено: '+p.name,a:w.c,t:now()});
+ let up=false;while(S.xp>=nxt()){S.xp-=nxt();S.lvl++;up=true}
+ if(S.rec){S.rec.places.push(p.name);S.rec.coins+=w.c}
+ if(S.target===p.id)S.target=null;
+ render();showReward(p,w,up)}
+let W=null;
+function tick(){const t=S.target?byId[S.target]:P.filter(p=>!S.visited[p.id]).sort((a,b)=>du(a)-du(b))[0];
+ if(!t||S.visited[t.id])return stopWalk();
+ const d=du(t);if(d<=R*.4){stopWalk();return toast('Вы на месте: '+t.name)}
+ const sig=P.map(stOf).join(),k=Math.min(6,d)/d;move((t.x-U.x)*k,(t.y-U.y)*k);S.cam={x:U.x,y:U.y};drawMap();bind();
+ if(sig!==P.map(stOf).join())panelR()}
+function startWalk(){if(S.walking)return;S.walking=true;W=setInterval(tick,90);panelR()}
+function stopWalk(){if(!S.walking)return;S.walking=false;clearInterval(W);panelR()}
+
+/* ===== ИКОНКИ (inline SVG sprite) ===== */
+const ICONS={map:'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+steps:'M4 14c0-3 2-5 4-5s3 2 3 5-1 4-3 4-4-1-4-4zM13 8c0-3 1-5 3-5s4 2 4 5-2 5-4 5-3-2-3-5z',route:'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',
+user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',shop:'M4 8h16l-1 12H5zM8 8a4 4 0 018 0',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9.5 10h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3h4.5',
+pin:'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',play:'M7 4l13 8-13 8z',pause:'M8 5v14M16 5v14',stop:'M6 6h12v12H6z',
+sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',x:'M6 6l12 12M18 6L6 18',
+lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',plus:'M12 5v14M5 12h14',minus:'M5 12h14',
+museum:'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18',park:'M12 3l5 8h-3l4 6H6l4-6H7zM12 17v4',arch:'M5 21V9l7-6 7 6v12M10 21v-6h4v6',
+temple:'M12 2v4M8 8a4 4 0 018 0M6 21V12h12v9M10 21v-5h4v5',view:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'};
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+Object.entries(ICONS).map(([k,d])=>`<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></symbol>`).join('')+'</svg>');
+const ic=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+$('#ico-c').innerHTML=ic('star');$('#ico-m').innerHTML=ic('coin');$('#b-p').innerHTML=ic('plus');$('#b-m').innerHTML=ic('minus');$('#b-l').innerHTML=ic('pin');$('#b-t').innerHTML=ic('sun');
+
+/* ===== ОТРИСОВКА: навигация и панель ===== */
+const TABS=[['map','Карта','map'],['places','Места','list'],['steps','Шаги','steps'],['route','Путь','route'],['profile','Профиль','user'],['shop','Магазин','shop']];
+const frameC=()=>(ITEMS.find(i=>i.id===S.eq.frame)||{v:'var(--bd)'}).v;
+const av=()=>`<svg class="av" viewBox="0 0 64 64" role="img" aria-label="Аватар"><circle cx="32" cy="32" r="29" fill="var(--s2)" stroke="${frameC()}" stroke-width="4"/><circle cx="32" cy="26" r="10" fill="var(--ac)"/><path d="M13 53a19 19 0 0138 0" fill="var(--ac)"/></svg>`;
+const row=p=>{const s=stOf(p);return `<button class="row r-${RAR[p.rar].k}" data-a="open" data-v="${p.id}"><span class="ico">${ic(p.cat,22)}</span><span class="rt"><b>${p.name}</b><small>${CAT[p.cat]} · ${RAR[p.rar].n} · ${fmtD(dm(p))}</small></span><span class="st ${s}">${ST[s]}</span></button>`};
+const sel=(k,l,o)=>`<label>${l}<select data-f="${k}"><option value="">Все</option>${Object.entries(o).map(([a,b])=>`<option value="${a}" ${S.f[k]===a?'selected':''}>${b}</option>`).join('')}</select></label>`;
+const plist=()=>{const a=P.filter(p=>(!S.f.cat||p.cat===S.f.cat)&&(!S.f.rar||p.rar===S.f.rar)&&(!S.f.st||stOf(p)===S.f.st));
+ return a.length?a.map(row).join(''):`<div class="empty">${ic('lock',32)}<p>По этим фильтрам мест нет. Сбросьте фильтры, чтобы увидеть все ачивки.</p><button class="btn sec" data-a="reset">Сбросить фильтры</button></div>`};
+const mini=pts=>{if(pts.length<2)return'';const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(8,Math.max(...xs)-x0),h=Math.max(8,Math.max(...ys)-y0),k=Math.min(56/w,36/h);
+ return `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p=>(4+(p.x-x0)*k).toFixed(1)+','+(4+(p.y-y0)*k).toFixed(1)).join(' ')}"/></svg>`};
+/* ===== МОНЕТИЗАЦИЯ (демо: платежи и реклама имитируются) ===== */
+const PACKS=[[500,990],[1300,1990],[3500,4490]],kzt=n=>n.toLocaleString('ru-RU')+' ₸';
+const mon=()=>`<h3>Атлас Plus</h3><div class="item plus"><span class="rt"><b>${S.plus?'Plus активен':'Plus — 1 490 ₸ в месяц'}</b><small>×1,25 ко всем наградам · удвоение без рекламы · платиновая рамка</small></span><button class="btn ${S.plus?'sec':''}" data-a="plus">${S.plus?'Управлять':'Попробовать'}</button></div><h3>Пакеты монет</h3><div class="grid">${PACKS.map(([c,p],i)=>`<button class="stat packb" data-a="pack" data-v="${i}"><b>${fmt(c)} монет</b><small>${kzt(p)}${i?' · выгоднее':''}</small></button>`).join('')}</div><p class="mu">Демо: оплата имитируется, реальные платежи не проводятся.</p>`;
+function give(c){S.coins+=c;S.tx.unshift({l:'Бонус: удвоение награды',a:c,t:now()});closeM();render();toast('+'+c+' монет')}
+function ad(v){modal(`<h2>Реклама</h2><div class="photo r-c">${ic('star',64)}</div><p class="mu c">Демо-реклама · награда через <b id="adt">5</b> с</p><button class="btn" style="width:100%" id="adb" disabled data-a="adok" data-v="${v}">Получить +${v} монет</button>`);let n=5;const t=setInterval(()=>{const b=$('#adt');if(!b||$('#md').hidden)return clearInterval(t);b.textContent=--n;if(n<=0){clearInterval(t);$('#adb').disabled=false}},1000)}
+const walkBtn=c=>`<button class="btn ${c||''}" data-a="walk">${ic(S.walking?'pause':'steps')}${S.walking?'Стоп':'Пройтись'}</button>`;
+const V={
+map(){const nb=[...P].sort((a,b)=>du(a)-du(b)),n=nb.find(p=>stOf(p)==='near');
+ return `<h2>Рядом с вами</h2><div class="acts">${walkBtn()}<button class="btn go" data-a="chk" ${n?'':'disabled'}>${ic('pin')}<span>${n?'Я здесь: '+n.name:'Я здесь'}</span></button></div>
+ <p class="mu">${n?'Вы в радиусе места — можно отметиться.':'Подойдите к месту ближе '+R*M+' м: нажмите «Пройтись» или перетащите маркер на карте.'}</p><div class="list">${nb.map(row).join('')}</div>`},
+places(){const cs=Object.keys(CAT).map(c=>{const t=P.filter(p=>p.cat===c),v=t.filter(p=>S.visited[p.id]).length;
+  return `<button class="col" data-a="cat" data-v="${c}" aria-pressed="${S.f.cat===c}">${ic(c,18)}<span>${CAT[c]} ${v}/${t.length}</span><i style="--w:${v/t.length*100}%"></i></button>`}).join('');
+ return `<h2>Коллекции</h2><div class="cols">${cs}</div><div class="flt">${sel('cat','Категория',CAT)}${sel('rar','Редкость',Object.fromEntries(Object.entries(RAR).map(([k,v])=>[k,v.n])))}${sel('st','Статус',ST)}</div><div class="list" id="pl">${plist()}</div>`},
+steps(){const w=[...S.week,S.steps],mx=Math.max(S.goal,...w)*1.05,days=w.map((_,i)=>new Date(Date.now()-(6-i)*864e5).toLocaleDateString('ru-RU',{weekday:'short'})),C=2*Math.PI*70;
+ const bars=w.map((v,i)=>{const h=v/mx*90;return `<rect x="${i*40+8}" y="${100-h}" width="24" height="${h}" rx="6" fill="${v>=S.goal?'var(--ok)':'var(--ac)'}" ${i===6?'':'opacity=".55"'}/><text x="${i*40+20}" y="116" text-anchor="middle">${days[i]}</text>`}).join('');
+ return `<h2>Шаги</h2><div class="ringw"><svg viewBox="0 0 160 160" role="img" aria-label="Прогресс шагов за день"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--s2)" stroke-width="14"/><circle id="ring" cx="80" cy="80" r="70" fill="none" stroke="var(--ac)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" transform="rotate(-90 80 80)"/></svg><div class="rc2"><b data-b="steps"></b><small>из ${fmt(S.goal)}</small></div></div>
+ <p class="mu c" data-b="goal"></p><div class="grid"><div class="stat"><small>Дистанция сегодня</small><b data-b="dist"></b></div><div class="stat"><small>Серия дней</small><b>${S.streak}</b></div></div>
+ <h3>Неделя</h3><svg class="chart" viewBox="0 0 280 124" width="100%" role="img" aria-label="Шаги за неделю"><line x1="0" x2="280" y1="${100-S.goal/mx*90}" y2="${100-S.goal/mx*90}" stroke="var(--mu)" stroke-dasharray="4 4"/>${bars}</svg><div style="margin-top:12px">${walkBtn('sec')}</div>`},
+route(){const r=S.rec,ctl=!r?`<button class="btn" data-a="rec" data-v="start">${ic('play')}Начать запись</button><p class="mu">Идите по карте — линия пути появится на ней, а итоги сохранятся в истории.</p>`:
+ `<div class="grid"><div class="stat"><small>Время</small><b data-b="rt"></b></div><div class="stat"><small>Дистанция</small><b data-b="rd"></b></div><div class="stat"><small>Шаги</small><b data-b="rs"></b></div><div class="stat"><small>Мест</small><b data-b="rp"></b></div></div>
+ <div class="acts" style="margin:8px 0"><button class="btn sec" data-a="rec" data-v="pause">${ic(r.paused?'play':'pause')}${r.paused?'Продолжить':'Пауза'}</button><button class="btn" data-a="rec" data-v="stop">${ic('stop')}Стоп</button></div>${walkBtn('sec')}`;
+ const hs=S.routes.length?S.routes.map(o=>`<div class="item">${mini(o.pts)}<span class="rt"><b>${o.date}</b><small>${km(o.dist)} км · ${tm(o.time)} · ${fmt(o.steps)} шагов · +${o.coins} монет</small><small>${o.places.length?o.places.join(', '):'без посещённых мест'}</small></span></div>`).join(''):`<div class="empty">${ic('route',32)}<p>Маршрутов пока нет. Начните запись и отправляйтесь на прогулку.</p></div>`;
+ return `<h2>Отслеживание пути</h2>${ctl}<h3>История маршрутов</h3><div class="list">${hs}</div>`},
+profile(){const t=ITEMS.find(i=>i.id===S.eq.title),n=Object.keys(S.visited).length;
+ const b=P.map(p=>{const o=S.visited[p.id];return `<div class="bdg r-${RAR[p.rar].k} ${o?'on':''}" role="img" aria-label="${p.name}: ${o?'получено':'закрыто'}" title="${p.name}">${ic(o?p.cat:'lock',22)}</div>`}).join('');
+ const cb=Object.keys(CAT).map(c=>{const ok=P.filter(p=>p.cat===c).every(p=>S.visited[p.id]);return `<div class="bdg r-l ${ok?'on':''}" role="img" aria-label="Значок коллекции «${CAT[c]}»: ${ok?'получен':'не получен'}">${ic(ok?'star':'lock',22)}</div>`}).join('');
+ return `<div class="prof">${av()}<div style="flex:1"><h2 style="margin:0">Странник_07</h2><small class="mu">${S.plus?'Plus · ':''}${t?t.n:'Новичок'} · Уровень ${S.lvl}</small><div class="bar" style="margin:6px 0 2px"><i id="xpb" style="width:${S.xp/nxt()*100}%"></i></div><small class="mu">${S.xp} / ${nxt()} XP</small></div></div>
+ <div class="grid"><div class="stat"><small>Баланс</small><b>${fmt(S.coins)} монет</b></div><div class="stat"><small>Посещено</small><b>${n} / ${P.length}</b></div><div class="stat"><small>Шагов всего</small><b>${fmt(S.tot)}</b></div><div class="stat"><small>Дистанция</small><b>${km(S.base+S.dist)} км</b></div></div>
+ <h3>Витрина ачивок</h3><div class="bdgs">${b}</div><h3>Редкие значки коллекций</h3><div class="bdgs">${cb}</div><p class="mu">Серия: ${S.streak} дн. · множитель наград ×${mul().toFixed(1)}</p>`},
+shop(){const g=Object.keys(TT).map(t=>`<h3>${TT[t]}</h3><div class="list">${ITEMS.filter(i=>i.t===t).map(i=>{const o=S.owned[i.id]||(i.plus&&S.plus),e=S.eq[t]===i.id;
+  return `<div class="item"><span class="rt"><b>${i.n}</b><small>${o?(e?'Надето':'Куплено'):i.plus?'Только с Plus':i.p+' монет'}</small></span><button class="btn ${o?'sec':''}" data-a="${o?'eq':i.plus?'plus':'buy'}" data-v="${i.id}">${o?(e?'Снять':'Надеть'):i.plus?'Открыть':'Купить'}</button></div>`}).join('')}</div>`).join('');
+ return `<h2>Магазин</h2><p class="mu">Баланс: <b>${fmt(S.coins)}</b> монет</p>${mon()}${g}<h3>История транзакций</h3>${S.tx.map(x=>`<div class="tx"><span>${x.t} · ${x.l}</span><b style="${x.a<0?'color:var(--bad)':''}">${x.a>0?'+':''}${x.a}</b></div>`).join('')}`}};
+function navR(){$('#nav').innerHTML=`<div class="brand">${ic('star',24)}<b>Ачивки города</b></div>`+TABS.map(([k,n,i])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${ic(i,24)}<span>${n}</span></button>`).join('')}
+function panelR(){$('#pb').innerHTML=S.loading?'<div class="sk"></div>'.repeat(5):V[S.tab]();$('#panel').classList.toggle('open',S.sheet);$('#recc').hidden=!S.rec;bind()}
+const BV={coins:()=>fmt(S.coins),lvl:()=>S.lvl,steps:()=>fmt(S.steps),dist:()=>km(S.dist)+' км',rd:()=>km(S.rec?S.rec.dist:0)+' км',rs:()=>fmt(S.rec?S.rec.steps:0),rt:()=>tm(el()),rp:()=>S.rec?S.rec.places.length:0,
+ goal:()=>S.steps>=S.goal?'Цель выполнена — бонус +50 получен':'Осталось '+fmt(S.goal-S.steps)+' шагов до бонуса +50 монет'};
+function bind(){document.querySelectorAll('[data-b]').forEach(e=>{e.textContent=BV[e.dataset.b]()});const r=$('#ring');if(r)r.style.strokeDashoffset=2*Math.PI*70*(1-Math.min(1,S.steps/S.goal))}
+function render(){navR();panelR();drawMap()}
+
+/* ===== КАРТА (стилизованная SVG, камера следует за пользователем) ===== */
+$('#st').innerHTML=`<rect x="-700" y="-700" width="2400" height="2100" fill="var(--g1)"/>
+<path d="M-100 560C200 480 330 640 520 520S800 640 1100 480" fill="none" stroke="var(--g3)" stroke-width="44" stroke-linecap="round"/>
+<g fill="var(--g2)"><rect x="440" y="190" width="170" height="120" rx="40"/><rect x="330" y="540" width="150" height="100" rx="36"/><rect x="620" y="570" width="170" height="90" rx="30"/><rect x="60" y="120" width="130" height="110" rx="40"/></g>
+<g stroke="var(--g4)" stroke-width="9" fill="none" stroke-linecap="round"><path d="M-100 300H1100M-100 130H1100M-100 450H1100M250 -100V800M600 -100V800M820 -100V800M30 -100L400 800M1000 0L700 800"/></g>
+<rect x="0" y="0" width="1000" height="700" fill="none" stroke="var(--mu)" stroke-width="2" stroke-dasharray="10 8" opacity=".5"/>`;
+function drawMap(){const m=$('#map'),Wd=m.clientWidth,H=m.clientHeight;if(!Wd||!H)return;
+ const s=Math.min(1.4,Math.max(.8,Wd/600))*S.zoom,vw=Wd/s,vh=H/s,k=1/s,mob=innerWidth<820,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
+ const cx=cl(S.cam.x,vw/2-100,1100-vw/2),cy=cl(S.cam.y+(mob&&!S.sheet?vh*.15:0),vh/2-100,800-vh/2);
+ $('#svg').setAttribute('viewBox',`${cx-vw/2} ${cy-vh/2} ${vw} ${vh}`);
+ let h='';const pts=S.rec?S.rec.pts:[];
+ if(pts.length>1)h+=`<polyline points="${pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="${5*k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ h+=`<circle cx="${U.x}" cy="${U.y}" r="${R}" fill="var(--ac)" fill-opacity=".1" stroke="var(--ac)" stroke-width="${2*k}" stroke-dasharray="${8*k} ${6*k}"/>`;
+ P.forEach(p=>{const st=stOf(p),v=st==='visited';
+  h+=`<g class="mk r-${RAR[p.rar].k}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.name}, ${RAR[p.rar].n}, ${ST[st]}" transform="translate(${p.x} ${p.y}) scale(${k})">${st==='near'?'<circle class="pulse" r="22" fill="var(--rc)"/>':''}<circle r="22" fill="${v?'var(--rc)':'var(--sf)'}" stroke="var(--rc)" stroke-width="3"/><use href="#i-${p.cat}" x="-10" y="-10" width="20" height="20" style="color:${v?'var(--on)':'var(--rc)'}"/><text class="lb" y="40" text-anchor="middle">${p.name}</text></g>`});
+ h+=`<g class="me" transform="translate(${U.x} ${U.y}) scale(${k})"><circle class="pulse" r="16" fill="var(--ac)"/><circle r="28" fill="transparent"/><circle r="14" fill="var(--ac)" stroke="${frameC()}" stroke-width="4"/><circle r="5" fill="var(--on)"/></g>`;
+ $('#dyn').innerHTML=h}
+const svg=$('#svg');let drag=null;
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('pointerdown',e=>{if(!e.target.closest('.me'))return;stopWalk();drag=pt(e);svg.setPointerCapture(e.pointerId);e.preventDefault()}); // перетаскивание маркера
+svg.addEventListener('pointermove',e=>{if(!drag)return;const q=pt(e);move(q.x-drag.x,q.y-drag.y);drag=q;drawMap();bind()});
+const endDrag=()=>{if(drag){drag=null;S.cam={x:U.x,y:U.y};panelR();drawMap()}};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)openCard(g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-id]');
+ if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return openCard(g.dataset.id)}
+ const d={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];
+ if(d&&e.target===svg){e.preventDefault();stopWalk();const sig=P.map(stOf).join();move(...d);S.cam={x:U.x,y:U.y};drawMap();bind();if(sig!==P.map(stOf).join())panelR()}});
+
+/* ===== МОДАЛКИ: карточка места, награда, итоги ===== */
+function modal(h){const m=$('#md');m.hidden=false;m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Окно" tabindex="-1"><button class="x" data-a="close" aria-label="Закрыть">${ic('x')}</button>${h}</div>`;m.querySelector('.sheet').focus()}
+const closeM=()=>{$('#md').hidden=true};
+function openCard(id){const p=byId[id],s=stOf(p),w=rew(p),r=RAR[p.rar];
+ const act=s==='visited'?`<p class="gain" style="font-size:16px;color:var(--ok)">Посещено ${S.visited[p.id]}</p>`:s==='near'?`<button class="btn go" style="width:100%" data-a="chkid" data-v="${p.id}">${ic('pin')}Я здесь — отметиться</button>`:`<button class="btn" style="width:100%" data-a="goto" data-v="${p.id}">${ic('steps')}Идти к месту</button><p class="mu c">Чтобы отметиться, подойдите ближе ${R*M} м.</p>`;
+ modal(`<div class="r-${r.k}"><div class="photo">${ic(p.cat,64)}</div><span class="pill">${r.n}</span><h2 style="margin-top:8px">${p.name}</h2><p>${p.desc}</p>
+ <div class="grid" style="margin-bottom:12px"><div class="stat"><small>Расстояние</small><b>${fmtD(dm(p))}</b></div><div class="stat"><small>Награда</small><b>${w.c} монет + ${w.x} XP</b></div></div><p class="mu">Категория: ${CAT[p.cat]} · множитель редкости ×${r.m}, серии ×${mul().toFixed(1)}</p>${act}</div>`)}
+function showReward(p,w,up){const r=RAR[p.rar];
+ modal(`<div class="r-${r.k} c"><div class="burst">${Array.from({length:12},(_,i)=>`<span style="--a:${i*30}deg"></span>`).join('')}<div class="coin">${ic('coin',56)}</div></div>
+ <h2>Ачивка открыта!</h2><p><span class="pill">${r.n}</span> ${p.name}</p><p class="gain">+${w.c} монет · +${w.x} XP</p>${up?`<p class="gain" style="color:var(--ac)">Новый уровень: ${S.lvl}!</p>`:''}<p class="mu">×${r.m} за редкость, ×${mul().toFixed(1)} за серию дней${S.plus?' и Plus':''}</p><div class="acts"><button class="btn sec" data-a="close">Забрать</button><button class="btn" data-a="dbl" data-v="${w.c}">${S.plus?'Удвоить награду':'Удвоить за рекламу'}</button></div></div>`)}
+let tt;function toast(t,k){const e=$('#toast');e.textContent=t;e.className='show '+(k||'');clearTimeout(tt);tt=setTimeout(()=>e.className='',2800)}
+
+/* ===== ДЕЙСТВИЯ ===== */
+function theme(){const r=document.documentElement,t=ITEMS.find(i=>i.id===S.eq.theme);r.dataset.theme=S.dark?'dark':'light';t?r.style.setProperty('--ac',S.dark?t.d:t.l):r.style.removeProperty('--ac')}
+function setTab(t){S.tab=t;S.sheet=t!=='map';render()}
+document.addEventListener('click',e=>{
+ if(e.target.id==='md')return closeM();
+ const g=e.target.closest('[data-tab],[data-a]');if(!g)return;
+ if(g.dataset.tab)return setTab(g.dataset.tab);
+ const a=g.dataset.a,v=g.dataset.v;
+ if(a==='close')closeM();
+ else if(a==='open')openCard(v);
+ else if(a==='walk')S.walking?stopWalk():startWalk();
+ else if(a==='chk'){const n=P.filter(p=>stOf(p)==='near').sort((x,y)=>du(x)-du(y))[0];if(n)checkIn(n)}
+ else if(a==='chkid')checkIn(byId[v]);
+ else if(a==='goto'){S.target=v;closeM();S.tab='map';S.sheet=false;render();startWalk()}
+ else if(a==='reset'){S.f={cat:'',rar:'',st:''};panelR()}
+ else if(a==='cat'){S.f.cat=S.f.cat===v?'':v;panelR()}
+ else if(a==='dbl'){S.plus?give(+v):ad(+v)}
+ else if(a==='adok')give(+v)
+ else if(a==='plus')modal(S.plus?`<h2>Атлас Plus</h2><p>Подписка активна: ×1,25 к наградам, удвоение без рекламы, платиновая рамка.</p><button class="btn sec" data-a="plusoff">Отключить подписку</button>`:`<h2>Атлас Plus</h2><p>×1,25 ко всем наградам, удвоение награды без рекламы и эксклюзивная платиновая рамка.</p><p class="gain">1 490 ₸ / мес</p><button class="btn" style="width:100%" data-a="payplus">Оформить (демо-оплата)</button><p class="mu c">Отмена в любой момент. Платёж имитируется.</p>`)
+ else if(a==='payplus'){S.plus=true;S.tx.unshift({l:'Подписка Atlas Plus',a:0,t:now()});closeM();render();toast('Plus активирован')}
+ else if(a==='plusoff'){S.plus=false;if(S.eq.frame==='f3')S.eq.frame=null;closeM();render()}
+ else if(a==='pack'){const[c,p]=PACKS[v];modal(`<h2>${fmt(c)} монет</h2><p class="gain">${kzt(p)}</p><button class="btn" style="width:100%" data-a="paypack" data-v="${v}">Оплатить (демо)</button>`)}
+ else if(a==='paypack'){const c=PACKS[v][0];S.coins+=c;S.tx.unshift({l:'Покупка пакета монет',a:c,t:now()});closeM();render();toast('+'+fmt(c)+' монет')}
+ else if(a==='zoom'){S.zoom=Math.max(.6,Math.min(2,S.zoom*(v>0?1.25:.8)));drawMap()}
+ else if(a==='loc'){S.cam={x:U.x,y:U.y};drawMap()}
+ else if(a==='theme'){S.dark=!S.dark;theme()}
+ else if(a==='buy'){const i=ITEMS.find(x=>x.id===v);if(S.coins<i.p)return toast('Не хватает '+(i.p-S.coins)+' монет. Посетите новые места, чтобы заработать.','err');
+  S.coins-=i.p;S.owned[v]=1;S.eq[i.t]=v;S.tx.unshift({l:'Покупка: '+i.n,a:-i.p,t:now()});theme();render();toast('Куплено: '+i.n)}
+ else if(a==='eq'){const i=ITEMS.find(x=>x.id===v);S.eq[i.t]=S.eq[i.t]===v?null:v;theme();render()}
+ else if(a==='rec'){
+  if(v==='start'){S.rec={t0:Date.now(),acc:0,paused:false,pts:[{x:U.x,y:U.y}],dist:0,steps:0,places:[],coins:0}}
+  else if(v==='pause'){const r=S.rec;if(r.paused){r.t0=Date.now();r.paused=false}else{r.acc+=Date.now()-r.t0;r.paused=true}}
+  else if(v==='stop'){const r=S.rec,o={date:new Date().toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),time:el(),dist:r.dist,steps:r.steps,places:r.places,coins:r.coins,pts:r.pts};
+   S.routes.unshift(o);S.rec=null;panelR();
+   return modal(`<h2>Итоги прогулки</h2><div class="grid"><div class="stat"><small>Дистанция</small><b>${km(o.dist)} км</b></div><div class="stat"><small>Время</small><b>${tm(o.time)}</b></div><div class="stat"><small>Шаги</small><b>${fmt(o.steps)}</b></div><div class="stat"><small>Заработано</small><b>${o.coins} монет</b></div></div><p>${mini(o.pts)}</p><p class="mu">Посещённые места: ${o.places.length?o.places.join(', '):'нет'}</p><button class="btn" data-a="close">Готово</button>`)}
+  panelR();drawMap()}});
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f){S.f[f]=e.target.value;$('#pl').innerHTML=plist()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+$('#grip').onclick=()=>{S.sheet=!S.sheet;panelR();drawMap()};
+addEventListener('resize',drawMap);
+setInterval(()=>{if(S.rec&&!$('#md').offsetParent)bind()},1000);
+
+/* ===== СТАРТ: имитация загрузки данных ===== */
+theme();render();setTimeout(()=>{S.loading=false;panelR()},700);
+})();
+</script></body></html>
